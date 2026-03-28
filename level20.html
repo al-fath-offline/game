@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 20 - Multi Tap</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #2a2a3a;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aaaeaa;
+            margin-bottom: 30px;
+        }
+        .message-area {
+            min-height: 80px;
+            font-size: 1.5rem;
+            color: #ffddbb;
+            margin-bottom: 40px;
+        }
+        .tap-area {
+            width: 280px;
+            height: 280px;
+            background: #4a6e8a;
+            border-radius: 30px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+            transition: 0.1s;
+            touch-action: none;
+        }
+        .instruction {
+            margin-top: 30px;
+            color: #bbaacc;
+            font-size: 1rem;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 20</div>
+            <div class="message-area" id="messageArea">Use 2 fingers at once!</div>
+            <div class="tap-area" id="tapArea">✌️</div>
+            <div class="instruction">Tap with TWO fingers simultaneously</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let touchCount = 0;
+        let successTriggered = false;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const tapArea = document.getElementById('tapArea');
+        
+        function checkMultiTouch() {
+            if (successTriggered) return;
+            if (touchCount >= 2) {
+                successTriggered = true;
+                playSuccess();
+                messageArea.innerHTML = 'Two fingers detected!';
+                tapArea.style.background = '#6ace9a';
+                setTimeout(() => {
+                    container.style.transform = 'scale(1.05)';
+                    container.style.opacity = '0';
+                    container.style.transition = 'all 0.4s';
+                    setTimeout(() => { window.location.href = 'level21.html'; }, 500);
+                }, 600);
+            }
+        }
+        
+        tapArea.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchCount = e.touches.length;
+            checkMultiTouch();
+        });
+        
+        tapArea.addEventListener('touchmove', (e) => {
+            touchCount = e.touches.length;
+        });
+        
+        tapArea.addEventListener('touchend', (e) => {
+            touchCount = e.touches.length;
+            if (!successTriggered && touchCount < 2) {
+                messageArea.innerHTML = 'Need 2 fingers!';
+                setTimeout(() => messageArea.innerHTML = 'Use 2 fingers at once!', 800);
+            }
+        });
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

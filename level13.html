@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 13 - Drag to Target</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1e2a2e;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1e2a2e;
+        }
+        .level-panel {
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #8aae9a;
+            margin-bottom: 20px;
+        }
+        .message-area {
+            min-height: 60px;
+            font-size: 1.2rem;
+            color: #ccddcc;
+            margin-bottom: 30px;
+        }
+        .drag-area {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            margin: 0 auto;
+            background: #2d3e3a;
+            border-radius: 20px;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .ball {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #e67e22;
+            border-radius: 50%;
+            cursor: grab;
+            top: 20px;
+            left: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.05s;
+        }
+        .ball:active { cursor: grabbing; }
+        .target {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: rgba(76, 175, 80, 0.5);
+            border-radius: 50%;
+            bottom: 20px;
+            right: 20px;
+            border: 3px solid #4cae4c;
+            box-shadow: 0 0 15px rgba(76,175,80,0.5);
+        }
+        .success-glow {
+            animation: glow 0.3s ease-out;
+        }
+        @keyframes glow {
+            0%{box-shadow:0 0 0 0 #4cae4c;}
+            100%{box-shadow:0 0 30px 20px #4cae4c;}
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 13</div>
+            <div class="message-area" id="messageArea">Drag the ball into the target</div>
+            <div class="drag-area" id="dragArea">
+                <div class="ball" id="ball"></div>
+                <div class="target" id="target"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let dragging = false;
+        let startX, startY, ballLeft, ballTop;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const ball = document.getElementById('ball');
+        const target = document.getElementById('target');
+        const dragArea = document.getElementById('dragArea');
+        
+        function getDragAreaBounds() {
+            return dragArea.getBoundingClientRect();
+        }
+        
+        function onStart(e) {
+            e.preventDefault();
+            dragging = true;
+            const rect = ball.getBoundingClientRect();
+            const areaRect = getDragAreaBounds();
+            startX = (e.clientX || e.touches[0].clientX) - rect.left;
+            startY = (e.clientY || e.touches[0].clientY) - rect.top;
+            ballLeft = parseFloat(ball.style.left) || 20;
+            ballTop = parseFloat(ball.style.top) || 20;
+        }
+        
+        function onMove(e) {
+            if (!dragging) return;
+            e.preventDefault();
+            const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            const areaRect = getDragAreaBounds();
+            let newLeft = clientX - areaRect.left - startX;
+            let newTop = clientY - areaRect.top - startY;
+            newLeft = Math.max(0, Math.min(areaRect.width - 60, newLeft));
+            newTop = Math.max(0, Math.min(areaRect.height - 60, newTop));
+            ball.style.left = newLeft + 'px';
+            ball.style.top = newTop + 'px';
+            
+            // Check collision with target
+            const ballRect = ball.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
+            if (ballRect.right > targetRect.left && ballRect.left < targetRect.right &&
+                ballRect.bottom > targetRect.top && ballRect.top < targetRect.bottom) {
+                dragging = false;
+                playSuccess();
+                messageArea.innerHTML = 'Perfect drop!';
+                ball.style.background = '#4cae4c';
+                target.classList.add('success-glow');
+                setTimeout(() => {
+                    container.style.opacity = '0';
+                    container.style.transition = 'opacity 0.4s';
+                    setTimeout(() => { window.location.href = 'level14.html'; }, 500);
+                }, 600);
+            }
+        }
+        
+        function onEnd(e) {
+            dragging = false;
+        }
+        
+        ball.addEventListener('mousedown', onStart);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onEnd);
+        ball.addEventListener('touchstart', onStart);
+        window.addEventListener('touchmove', onMove);
+        window.addEventListener('touchend', onEnd);
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

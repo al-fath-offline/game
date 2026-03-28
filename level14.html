@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 14 - Count Objects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #2a2a2e;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #2a2a2e;
+        }
+        .level-panel {
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aaaeaa;
+            margin-bottom: 20px;
+        }
+        .message-area {
+            min-height: 50px;
+            font-size: 1.2rem;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+        .dots-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            min-height: 200px;
+            background: #3a3a42;
+            border-radius: 20px;
+            padding: 25px;
+        }
+        .dot {
+            width: 40px;
+            height: 40px;
+            background: #ffaa66;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .option-btn {
+            background: #4a6e8a;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .option-btn:active { transform: scale(0.95); }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 14</div>
+            <div class="message-area" id="messageArea">Count the dots</div>
+            <div class="dots-container" id="dotsContainer"></div>
+            <div class="options" id="options"></div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let dotCount = 0;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const optionsDiv = document.getElementById('options');
+        
+        // Random dots between 5 and 15
+        dotCount = Math.floor(Math.random() * 11) + 5;
+        
+        // Create dots
+        for (let i = 0; i < dotCount; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            dotsContainer.appendChild(dot);
+        }
+        
+        // Generate options (correct + 2 distractors)
+        let options = [dotCount];
+        let opt1 = dotCount + Math.floor(Math.random() * 3) + 1;
+        let opt2 = Math.max(1, dotCount - Math.floor(Math.random() * 3) - 1);
+        if (opt1 === dotCount) opt1 = dotCount + 2;
+        if (opt2 === dotCount) opt2 = dotCount - 2;
+        options.push(opt1, opt2);
+        options.sort(() => Math.random() - 0.5);
+        
+        options.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if (opt === dotCount) {
+                    playSuccess();
+                    messageArea.innerHTML = 'Correct!';
+                    setTimeout(() => {
+                        container.style.transform = 'scale(1.05)';
+                        container.style.opacity = '0';
+                        container.style.transition = 'all 0.4s';
+                        setTimeout(() => { window.location.href = 'level15.html'; }, 400);
+                    }, 600);
+                } else {
+                    playError();
+                    container.classList.add('shake');
+                    setTimeout(() => container.classList.remove('shake'), 250);
+                    messageArea.innerHTML = 'Wrong count! Try again.';
+                    setTimeout(() => messageArea.innerHTML = 'Count the dots', 1000);
+                }
+            };
+            optionsDiv.appendChild(btn);
+        });
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

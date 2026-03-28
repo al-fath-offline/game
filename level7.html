@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 7 - Blink</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1a1c22;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1a1c22;
+        }
+
+        .level-panel {
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .level-badge {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+            color: #7a6a5a;
+            margin-bottom: 30px;
+        }
+
+        .message-area {
+            min-height: 80px;
+            font-size: 1.8rem;
+            font-weight: 300;
+            color: #d4c8b4;
+            margin-bottom: 60px;
+        }
+
+        .blink-object {
+            width: 140px;
+            height: 140px;
+            background: #b87c5a;
+            border-radius: 50%;
+            margin: 0 auto;
+            cursor: pointer;
+            transition: opacity 0.05s linear;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .blink-object:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 7</div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="blink-object" id="blinkObj"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let heartbeatInterval = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playHeartbeat() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 70;
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        function startHeartbeatFast() {
+            heartbeatInterval = setInterval(() => {
+                if (audioCtx && audioCtx.state === 'running') playHeartbeat();
+            }, 1000);
+        }
+        
+        function stopHeartbeat() {
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+        }
+        
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 190;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const blinkObj = document.getElementById('blinkObj');
+        
+        messageArea.innerHTML = 'Don\'t blink.';
+        
+        let visible = true;
+        let blinkInterval = setInterval(() => {
+            visible = !visible;
+            blinkObj.style.opacity = visible ? '1' : '0';
+        }, 1000);
+        
+        blinkObj.onclick = () => {
+            if (visible) {
+                playSuccess();
+                stopHeartbeat();
+                clearInterval(blinkInterval);
+                messageArea.innerHTML = 'You stayed focused.';
+                setTimeout(() => {
+                    container.style.transform = 'scale(1.1)';
+                    container.style.opacity = '0';
+                    container.style.transition = 'all 0.3s';
+                    setTimeout(() => {
+                        window.location.href = 'level8.html';
+                    }, 400);
+                }, 800);
+            } else {
+                playError();
+                container.classList.add('shake');
+                setTimeout(() => container.classList.remove('shake'), 250);
+                messageArea.innerHTML = 'Missed it... Focus!';
+                setTimeout(() => messageArea.innerHTML = 'Don\'t blink.', 800);
+            }
+        };
+        
+        startHeartbeatFast();
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+        
+        window.addEventListener('beforeunload', () => {
+            clearInterval(blinkInterval);
+            stopHeartbeat();
+        });
+    </script>
+</body>
+</html>

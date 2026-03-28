@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 21 - Sound Level</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1a2a3a;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #8aaeaa;
+            margin-bottom: 30px;
+        }
+        .message-area {
+            min-height: 80px;
+            font-size: 1.4rem;
+            color: #ffddbb;
+            margin-bottom: 30px;
+        }
+        .mic-icon {
+            font-size: 5rem;
+            margin: 30px auto;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%,100%{transform:scale(1); opacity:0.6;}
+            50%{transform:scale(1.1); opacity:1;}
+        }
+        .volume-meter {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+        .meter-fill {
+            width: 0%;
+            height: 100%;
+            background: #4cae4c;
+            transition: width 0.05s;
+        }
+        .instruction {
+            color: #aa9988;
+            margin-top: 20px;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 21</div>
+            <div class="message-area" id="messageArea">Make a sound! (clap or shout)</div>
+            <div class="mic-icon">🎤🔊</div>
+            <div class="volume-meter"><div class="meter-fill" id="meterFill"></div></div>
+            <div class="instruction">Clap, shout, or make noise</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let mediaStream = null;
+        let analyser = null;
+        let source = null;
+        let successTriggered = false;
+        let animationId = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const meterFill = document.getElementById('meterFill');
+        
+        async function startMic() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaStream = stream;
+                initAudio();
+                source = audioCtx.createMediaStreamSource(stream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+                
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                
+                function checkVolume() {
+                    if (successTriggered) return;
+                    analyser.getByteTimeDomainData(dataArray);
+                    let maxSample = 0;
+                    for (let i = 0; i < dataArray.length; i++) {
+                        let v = (dataArray[i] - 128) / 128;
+                        maxSample = Math.max(maxSample, Math.abs(v));
+                    }
+                    let percent = Math.min(100, maxSample * 100);
+                    meterFill.style.width = percent + '%';
+                    if (percent > 35 && !successTriggered) {
+                        successTriggered = true;
+                        playSuccess();
+                        messageArea.innerHTML = 'Sound detected!';
+                        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+                        cancelAnimationFrame(animationId);
+                        setTimeout(() => {
+                            container.style.transform = 'scale(1.05)';
+                            container.style.opacity = '0';
+                            container.style.transition = 'all 0.4s';
+                            setTimeout(() => { window.location.href = 'level22.html'; }, 500);
+                        }, 600);
+                    }
+                    animationId = requestAnimationFrame(checkVolume);
+                }
+                checkVolume();
+            } catch (err) {
+                messageArea.innerHTML = 'Microphone access needed. Click to continue';
+                document.body.onclick = () => { window.location.href = 'level22.html'; };
+            }
+        }
+        
+        startMic();
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

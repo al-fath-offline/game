@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 11 - Long Press</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a2a3a, #0f1a24);
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #8a9ba8;
+            margin-bottom: 40px;
+            font-size: 0.9rem;
+        }
+        .message-area {
+            min-height: 80px;
+            font-size: 1.4rem;
+            color: #ccddee;
+            margin-bottom: 50px;
+        }
+        .hold-button {
+            width: 220px;
+            height: 220px;
+            background: #3a6ea5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: white;
+            margin: 0 auto;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .hold-button.holding {
+            background: #6a9ece;
+            transform: scale(0.98);
+        }
+        .progress-ring {
+            width: 240px;
+            height: 240px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .progress-ring svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotate(-90deg);
+        }
+        .hold-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2rem;
+            color: white;
+            font-weight: bold;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 11</div>
+            <div class="message-area" id="messageArea">Hold for 2 seconds</div>
+            <div style="position: relative; width: 240px; margin: 0 auto;">
+                <div class="hold-button" id="holdBtn">HOLD</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let holdTimer = null;
+        let isHolding = false;
+        let holdStart = 0;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const holdBtn = document.getElementById('holdBtn');
+        
+        function startHold() {
+            if (isHolding) return;
+            isHolding = true;
+            holdStart = Date.now();
+            holdBtn.classList.add('holding');
+            holdBtn.innerText = 'HOLDING...';
+            
+            holdTimer = setTimeout(() => {
+                playSuccess();
+                messageArea.innerHTML = 'Perfect! You held it.';
+                holdBtn.style.background = '#4cae4c';
+                setTimeout(() => {
+                    container.style.transform = 'scale(1.05)';
+                    container.style.opacity = '0';
+                    container.style.transition = 'all 0.4s';
+                    setTimeout(() => { window.location.href = 'level12.html'; }, 300);
+                }, 800);
+            }, 2000);
+        }
+        
+        function cancelHold() {
+            if (!isHolding) return;
+            clearTimeout(holdTimer);
+            isHolding = false;
+            holdBtn.classList.remove('holding');
+            holdBtn.innerText = 'HOLD';
+            playError();
+            container.classList.add('shake');
+            setTimeout(() => container.classList.remove('shake'), 250);
+            messageArea.innerHTML = 'Released too early! Try again.';
+            setTimeout(() => messageArea.innerHTML = 'Hold for 2 seconds', 1000);
+        }
+        
+        holdBtn.addEventListener('mousedown', startHold);
+        holdBtn.addEventListener('mouseup', cancelHold);
+        holdBtn.addEventListener('mouseleave', cancelHold);
+        holdBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startHold(); });
+        holdBtn.addEventListener('touchend', (e) => { e.preventDefault(); cancelHold(); });
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

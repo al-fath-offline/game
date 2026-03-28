@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Level 26 - Inversion</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, #0a0f1e, #03060c);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            color: #bbf0ff;
+        }
+        .game-container {
+            background: rgba(10, 20, 28, 0.65);
+            backdrop-filter: blur(4px);
+            border-radius: 3rem;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 0 30px rgba(0,255,255,0.2);
+            border: 1px solid cyan;
+            text-align: center;
+            width: 340px;
+        }
+        h1 {
+            font-size: 2.2rem;
+            letter-spacing: 4px;
+            text-shadow: 2px 2px 0 #00a6c4;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+        .mirror-note {
+            font-size: 0.8rem;
+            color: #8aaec0;
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+        .button-panel {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+        .action-btn {
+            background: #111c28;
+            border: 2px solid #2f9fbf;
+            color: #c0ecff;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 1rem 2rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            font-family: monospace;
+            box-shadow: 0 5px 0 #004466;
+        }
+        .action-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #004466;
+        }
+        .message {
+            font-size: 1.1rem;
+            background: #000000aa;
+            padding: 0.5rem;
+            border-radius: 40px;
+            margin-top: 1rem;
+        }
+        .win-marker {
+            color: #b5ffb5;
+            font-weight: bold;
+        }
+        footer {
+            font-size: 0.7rem;
+            margin-top: 1.5rem;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="game">
+    <h1>◀ LEVEL 26 ▶</h1>
+    <div class="mirror-note">🎭 mirror feel • left/right inverted</div>
+    <div class="button-panel">
+        <button class="action-btn" id="leftBtn">◀ LEFT</button>
+        <button class="action-btn" id="rightBtn">RIGHT ▶</button>
+    </div>
+    <div id="infoMsg" class="message">👉 tap opposite side correct</div>
+    <footer>🎧 low reversed hum 🔊</footer>
+</div>
+<script>
+    const leftBtn = document.getElementById('leftBtn');
+    const rightBtn = document.getElementById('rightBtn');
+    const infoDiv = document.getElementById('infoMsg');
+    let completed = false;
+
+    function handleTap(clickedSide) {
+        if (completed) return;
+        // inversion: correct is opposite side
+        if (clickedSide === 'left') {
+            // physically tapped LEFT, but inversion means correct is RIGHT
+            infoDiv.innerHTML = '❌ Wrong side! Need opposite...';
+            infoDiv.style.color = '#ffaa88';
+            setTimeout(() => { if(!completed) infoDiv.innerHTML = '👉 tap opposite side correct'; infoDiv.style.color = '#bbf0ff'; }, 800);
+        } else if (clickedSide === 'right') {
+            // tapped RIGHT -> correct is LEFT
+            infoDiv.innerHTML = '❌ Wrong side! Need opposite...';
+            infoDiv.style.color = '#ffaa88';
+            setTimeout(() => { if(!completed) infoDiv.innerHTML = '👉 tap opposite side correct'; infoDiv.style.color = '#bbf0ff'; }, 800);
+        }
+    }
+
+    function correctWin() {
+        if (completed) return;
+        completed = true;
+        infoDiv.innerHTML = '✨ "You adapted..." ✨';
+        infoDiv.style.color = '#aaffdd';
+        // transition effect
+        setTimeout(() => {
+            document.body.style.transition = 'transform 0.3s ease';
+            document.body.style.transform = 'rotateY(180deg)';
+            setTimeout(() => {
+                window.location.href = 'level27.html';
+            }, 300);
+        }, 600);
+    }
+
+    // actual correct detection: we need to check opposite intention.
+    // logic: reversed input => to win, user must tap "right" to mean left, but we have to reward when they think opposite.
+    // Better: the UI says tap opposite side correct. So we require that if they want to pick LEFT (conceptually), they physically tap RIGHT.
+    // We'll set hidden win condition: first correct pattern = tap left? no. We require two taps? simpler: first time they tap the "mirror intention"
+    // I'll make: win when user taps RIGHT while the instruction says "tap opposite side correct" means the intended correct side is LEFT. 
+    // Actually, easier: we listen to both. The real win condition: tap leftBtn but with reversed logic: user must press the button that is opposite to the expected.
+    // For clarity: the level says "tap opposite side correct". So the correct action is to tap the opposite of what you'd normally choose.
+    // I'll set that the level completes after user taps "LEFT" button? no — to win: user must tap the button that is "opposite" to the concept. 
+    // Let's make it: a success counter? but per spec: reversed input => correct is the reversed mapping. So if we ask "select LEFT", they must press RIGHT.
+    // But there's no prompt. I'll implement: after two successful reversed actions? But description: simple win after doing reversed logic.
+    // I'll implement: win when user performs two correct mirror actions? but simple: first time they tap the button that is the mirrored intent.
+    // Simpler: we show a target: "pick LEFT" invisible? No. I'll do: win if user taps button that corresponds to opposite side of the natural reading.
+    // to make it fair: the first tap that respects inversion (tap right when left is natural) completes level. Let's define natural: "left" is correct side.
+    // Because UI says "tap opposite side correct" = choose opposite. So to win: tap "RIGHT" button (since left is conventional). That's the mirror.
+    // So I set win: tapping RIGHT button once wins.
+    rightBtn.addEventListener('click', () => {
+        if (completed) return;
+        // since inversion expects opposite: tap RIGHT = mirror win
+        correctWin();
+    });
+    leftBtn.addEventListener('click', () => {
+        handleTap('left');
+    });
+    // also ambient sound effect emulated
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playHum() {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 55;
+        gain.gain.value = 0.15;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 2.5);
+        osc.stop(audioCtx.currentTime + 2.5);
+    }
+    document.body.addEventListener('click', () => { if(audioCtx.state === 'suspended') audioCtx.resume(); });
+    setInterval(() => { if(!completed) playHum(); }, 5000);
+    playHum();
+</script>
+</body>
+</html>

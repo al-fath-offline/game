@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 16 - Tilt Move</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1a2a2a;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #8aae9a;
+            margin-bottom: 20px;
+        }
+        .message-area {
+            min-height: 50px;
+            font-size: 1.1rem;
+            color: #ccddcc;
+            margin-bottom: 20px;
+        }
+        .maze-area {
+            position: relative;
+            width: 320px;
+            height: 480px;
+            background: #2d3a3a;
+            border-radius: 20px;
+            margin: 0 auto;
+            overflow: hidden;
+            border: 2px solid #5a7a6a;
+        }
+        .ball {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: #e67e22;
+            border-radius: 50%;
+            top: 20px;
+            left: 20px;
+            transition: transform 0.05s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .goal {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            background: #4cae4c;
+            border-radius: 50%;
+            bottom: 20px;
+            right: 20px;
+            border: 2px solid #8eff8e;
+            box-shadow: 0 0 15px rgba(76,175,80,0.5);
+        }
+        .instruction {
+            font-size: 0.9rem;
+            color: #aa9988;
+            margin-top: 15px;
+        }
+        @keyframes glow {
+            0%{box-shadow:0 0 0 0 #4cae4c;}
+            100%{box-shadow:0 0 30px 15px #4cae4c;}
+        }
+        .win-glow{animation:glow 0.3s ease-out;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 16</div>
+            <div class="message-area" id="messageArea">Tilt your phone to move the ball</div>
+            <div class="maze-area" id="mazeArea">
+                <div class="ball" id="ball"></div>
+                <div class="goal" id="goal"></div>
+            </div>
+            <div class="instruction">Gently tilt towards the green goal</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let ballX = 20, ballY = 20;
+        let mazeRect;
+        let ballSize = 35, goalSize = 45;
+        let winTriggered = false;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const ball = document.getElementById('ball');
+        const mazeArea = document.getElementById('mazeArea');
+        const goal = document.getElementById('goal');
+        
+        function updateBallPosition() {
+            let maxX = mazeArea.clientWidth - ballSize;
+            let maxY = mazeArea.clientHeight - ballSize;
+            ballX = Math.max(0, Math.min(maxX, ballX));
+            ballY = Math.max(0, Math.min(maxY, ballY));
+            ball.style.left = ballX + 'px';
+            ball.style.top = ballY + 'px';
+            
+            // Check collision with goal
+            const goalRect = goal.getBoundingClientRect();
+            const ballRect = ball.getBoundingClientRect();
+            if (!winTriggered && ballRect.right > goalRect.left && ballRect.left < goalRect.right &&
+                ballRect.bottom > goalRect.top && ballRect.top < goalRect.bottom) {
+                winTriggered = true;
+                playSuccess();
+                messageArea.innerHTML = 'GOAL!';
+                ball.style.background = '#4cae4c';
+                goal.classList.add('win-glow');
+                setTimeout(() => {
+                    container.style.opacity = '0';
+                    container.style.transition = 'opacity 0.4s';
+                    setTimeout(() => { window.location.href = 'level17.html'; }, 600);
+                }, 700);
+            }
+        }
+        
+        function handleOrientation(event) {
+            if (winTriggered) return;
+            let gamma = event.gamma; // left/right
+            let beta = event.beta;   // front/back
+            let speed = 5;
+            ballX += (gamma / 15) * speed;
+            ballY += (beta / 15) * speed;
+            updateBallPosition();
+        }
+        
+        if (window.DeviceOrientationEvent) {
+            window.addEventListener('deviceorientation', handleOrientation);
+        } else {
+            messageArea.innerHTML = 'Device orientation not supported<br>Click to continue';
+            setTimeout(() => {
+                document.body.onclick = () => { window.location.href = 'level17.html'; };
+            }, 1000);
+        }
+        
+        window.addEventListener('resize', () => updateBallPosition());
+        setTimeout(() => updateBallPosition(), 100);
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

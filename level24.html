@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 24 - Invisible Path</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #2a2a2a;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aaaeaa;
+            margin-bottom: 20px;
+        }
+        .message-area {
+            min-height: 50px;
+            font-size: 1rem;
+            color: #ddccaa;
+            margin-bottom: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            width: 300px;
+            margin: 0 auto;
+            background: #3a3a3a;
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: #5a5a5a;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.05s;
+        }
+        .cell:active { transform: scale(0.95); }
+        .start-cell { background: #4cae4c; }
+        .end-cell { background: #e67e22; }
+        .path-cell { background: #8ace8a; }
+        .wrong-cell { background: #cc5555; }
+        .instruction {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #998877;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 24</div>
+            <div class="message-area" id="messageArea">Find the invisible path to the orange square</div>
+            <div class="grid" id="grid"></div>
+            <div class="instruction">Click cells to find the correct path (start green → end orange)</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let gridSize = 5;
+        let path = [];
+        let currentPos = { x: 0, y: 0 };
+        let visited = [];
+        let gameActive = true;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const gridDiv = document.getElementById('grid');
+        
+        // Generate a simple hidden path from (0,0) to (4,4)
+        function generatePath() {
+            path = [[0,0]];
+            let x = 0, y = 0;
+            while (x < 4 || y < 4) {
+                if (x < 4 && (y === 4 || Math.random() > 0.5)) x++;
+                else if (y < 4) y++;
+                path.push([x, y]);
+            }
+            return path;
+        }
+        
+        const hiddenPath = generatePath();
+        const pathSet = new Set(hiddenPath.map(p => `${p[0]},${p[1]}`));
+        
+        let cells = [];
+        for (let i = 0; i < gridSize; i++) {
+            for (let j = 0; j < gridSize; j++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (i === 0 && j === 0) cell.classList.add('start-cell');
+                if (i === 4 && j === 4) cell.classList.add('end-cell');
+                cell.setAttribute('data-x', i);
+                cell.setAttribute('data-y', j);
+                cell.onclick = () => {
+                    if (!gameActive) return;
+                    const x = parseInt(cell.getAttribute('data-x'));
+                    const y = parseInt(cell.getAttribute('data-y'));
+                    if (pathSet.has(`${x},${y}`)) {
+                        if (x === 4 && y === 4) {
+                            playSuccess();
+                            messageArea.innerHTML = 'Path found! You reached the end!';
+                            gameActive = false;
+                            setTimeout(() => {
+                                container.style.opacity = '0';
+                                container.style.transition = 'opacity 0.4s';
+                                setTimeout(() => { window.location.href = 'level25.html'; }, 500);
+                            }, 600);
+                        } else {
+                            cell.style.background = '#8ace8a';
+                            messageArea.innerHTML = 'Correct step! Keep going...';
+                        }
+                    } else {
+                        playError();
+                        container.classList.add('shake');
+                        setTimeout(() => container.classList.remove('shake'), 250);
+                        cell.style.background = '#cc5555';
+                        messageArea.innerHTML = 'Wrong cell! Path lost. Reset?';
+                        setTimeout(() => {
+                            messageArea.innerHTML = 'Find the invisible path to the orange square';
+                            cells.forEach(c => {
+                                if (!c.classList.contains('start-cell') && !c.classList.contains('end-cell')) {
+                                    c.style.background = '#5a5a5a';
+                                }
+                            });
+                        }, 800);
+                    }
+                };
+                cells.push(cell);
+                gridDiv.appendChild(cell);
+            }
+        }
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

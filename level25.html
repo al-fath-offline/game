@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 25 - Fake Exit</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aaaeaa;
+            margin-bottom: 30px;
+        }
+        .message-area {
+            min-height: 80px;
+            font-size: 1.4rem;
+            color: #ffddbb;
+            margin-bottom: 40px;
+        }
+        .popup {
+            background: #2a2a3a;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 300px;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .popup-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+        .popup-btn {
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .yes-btn {
+            background: #4cae4c;
+            color: white;
+        }
+        .no-btn {
+            background: #aa4a4a;
+            color: white;
+        }
+        .popup-btn:active { transform: scale(0.95); }
+        .question {
+            font-size: 1.3rem;
+            color: #ddccaa;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 25 - FINAL</div>
+            <div class="message-area" id="messageArea">One last test...</div>
+            <div class="popup">
+                <div class="question">Exit game?</div>
+                <div class="popup-buttons">
+                    <div class="popup-btn yes-btn" id="yesBtn">YES</div>
+                    <div class="popup-btn no-btn" id="noBtn">NO</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.frequency.value = 440;
+                gain2.gain.setValueAtTime(0.2, audioCtx.currentTime + 0.35);
+                gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.65);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + 0.65);
+            }, 350);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 180;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        
+        yesBtn.onclick = () => {
+            playSuccess();
+            messageArea.innerHTML = '🎉 CONGRATULATIONS! 🎉<br>You completed all 25 levels!';
+            yesBtn.style.background = '#6ace6a';
+            noBtn.style.opacity = '0.5';
+            setTimeout(() => {
+                container.style.transform = 'scale(1.1)';
+                container.style.opacity = '0';
+                container.style.transition = 'all 0.6s';
+                setTimeout(() => {
+                    alert('🎮 You are a true player! Game Complete! 🎮');
+                    window.location.href = 'level26.html';
+                }, 500);
+            }, 1500);
+        };
+        
+        noBtn.onclick = () => {
+            playError();
+            container.classList.add('shake');
+            setTimeout(() => container.classList.remove('shake'), 250);
+            messageArea.innerHTML = 'Wrong choice... Try again.';
+            setTimeout(() => {
+                messageArea.innerHTML = 'One last test...';
+            }, 1000);
+        };
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

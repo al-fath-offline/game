@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 18 - Odd Word</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #2a2a34;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aaaeaa;
+            margin-bottom: 30px;
+        }
+        .message-area {
+            min-height: 60px;
+            font-size: 1.3rem;
+            color: #ddccaa;
+            margin-bottom: 40px;
+        }
+        .words-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+        .word-btn {
+            background: #4a6e8a;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .word-btn:active { transform: scale(0.95); }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 18</div>
+            <div class="message-area" id="messageArea">Find the odd one out</div>
+            <div class="words-container" id="wordsContainer"></div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const wordsContainer = document.getElementById('wordsContainer');
+        
+        // Word sets: 3 similar, 1 different
+        const wordSets = [
+            { words: ['CAT', 'DOG', 'CAR', 'BIRD'], odd: 'CAR', oddIndex: 2 },
+            { words: ['APPLE', 'MANGO', 'BANANA', 'CHAIR'], odd: 'CHAIR', oddIndex: 3 },
+            { words: ['RED', 'BLUE', 'GREEN', 'RUN'], odd: 'RUN', oddIndex: 3 },
+            { words: ['HAPPY', 'SAD', 'ANGRY', 'TABLE'], odd: 'TABLE', oddIndex: 3 }
+        ];
+        
+        const selected = wordSets[Math.floor(Math.random() * wordSets.length)];
+        
+        selected.words.forEach((word, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'word-btn';
+            btn.innerText = word;
+            btn.onclick = () => {
+                if (word === selected.odd) {
+                    playSuccess();
+                    messageArea.innerHTML = 'Correct!';
+                    setTimeout(() => {
+                        container.style.transform = 'scale(1.05)';
+                        container.style.opacity = '0';
+                        container.style.transition = 'all 0.4s';
+                        setTimeout(() => { window.location.href = 'level19.html'; }, 500);
+                    }, 600);
+                } else {
+                    playError();
+                    container.classList.add('shake');
+                    setTimeout(() => container.classList.remove('shake'), 250);
+                    messageArea.innerHTML = 'Wrong! Try again.';
+                    setTimeout(() => messageArea.innerHTML = 'Find the odd one out', 1000);
+                }
+            };
+            wordsContainer.appendChild(btn);
+        });
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

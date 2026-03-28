@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 8 - Observer Hint</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1a1015;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1a1015;
+            transition: background 0.2s;
+        }
+
+        .level-panel {
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .level-badge {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+            color: #a55a4a;
+            margin-bottom: 40px;
+        }
+
+        .message-area {
+            min-height: 100px;
+            font-size: 1.8rem;
+            font-weight: 300;
+            color: #d4aa8a;
+            margin-bottom: 60px;
+        }
+
+        .eyes-container {
+            font-size: 5rem;
+            text-align: center;
+            margin: 40px auto;
+            opacity: 0;
+            transition: opacity 0.08s linear;
+        }
+
+        .continue-btn {
+            background: #5a3a3a;
+            width: 160px;
+            padding: 14px 0;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            color: #ffccaa;
+            text-align: center;
+            margin: 30px auto;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .continue-btn.visible {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 8</div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="eyes-container" id="eyesFlash">👀</div>
+            <div class="continue-btn" id="continueBtn">CONTINUE</div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playDeepHum() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.value = 55;
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1.2);
+        }
+        
+        function playWhisper() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 380;
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const eyesFlash = document.getElementById('eyesFlash');
+        const continueBtn = document.getElementById('continueBtn');
+        
+        messageArea.innerHTML = 'Someone is watching...';
+        
+        // Add red tint effect
+        container.style.backgroundColor = '#2a141c';
+        
+        let eyesShown = false;
+        
+        // Flash eyes after 0.8 seconds
+        setTimeout(() => {
+            eyesFlash.style.opacity = '0.95';
+            setTimeout(() => eyesFlash.style.opacity = '0', 200);
+            eyesShown = true;
+            playDeepHum();
+            playWhisper();
+        }, 800);
+        
+        // Show continue button after 2 seconds
+        setTimeout(() => {
+            continueBtn.classList.add('visible');
+            messageArea.innerHTML = 'You noticed it.';
+        }, 2200);
+        
+        continueBtn.onclick = () => {
+            container.style.transform = 'scale(0.95)';
+            container.style.opacity = '0';
+            container.style.transition = 'all 0.4s';
+            setTimeout(() => {
+                window.location.href = 'level9.html';
+            }, 400);
+        };
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

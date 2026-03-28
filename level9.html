@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 9 - Confusion</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #191c24;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #191c24;
+            transform: rotate(0.5deg) scale(0.99);
+        }
+
+        .level-panel {
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 20px;
+            text-align: center;
+            transform: skew(-0.5deg);
+        }
+
+        .level-badge {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+            color: #9a8a6a;
+            margin-bottom: 30px;
+        }
+
+        .message-area {
+            min-height: 80px;
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: #bcac8c;
+            margin-bottom: 50px;
+        }
+
+        .swapped-buttons {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .confuse-btn {
+            background: #4a5568;
+            width: 160px;
+            padding: 18px 0;
+            border-radius: 60px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ddd;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .confuse-btn:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 9</div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="swapped-buttons" id="buttonGroup"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playGlitch() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.value = 200;
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        }
+        
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 160;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const buttonGroup = document.getElementById('buttonGroup');
+        
+        messageArea.innerHTML = 'This doesn\'t feel normal...';
+        
+        // Swapped controls: left button is actually "RIGHT" and vice versa
+        const leftBtn = document.createElement('div');
+        leftBtn.className = 'confuse-btn';
+        leftBtn.innerText = 'LEFT?';
+        
+        const rightBtn = document.createElement('div');
+        rightBtn.className = 'confuse-btn';
+        rightBtn.innerText = 'RIGHT?';
+        
+        // SWAPPED LOGIC: left button triggers correct action (RIGHT)
+        leftBtn.onclick = () => {
+            playSuccess();
+            messageArea.innerHTML = 'Adaptation detected.';
+            setTimeout(() => {
+                container.style.transform = 'skew(2deg) scale(1.05)';
+                container.style.opacity = '0';
+                container.style.transition = 'all 0.4s';
+                setTimeout(() => {
+                    window.location.href = 'level10.html';
+                }, 400);
+            }, 800);
+        };
+        
+        rightBtn.onclick = () => {
+            playError();
+            container.classList.add('shake');
+            setTimeout(() => container.classList.remove('shake'), 250);
+            messageArea.innerHTML = 'Wrong... Try again.';
+            setTimeout(() => messageArea.innerHTML = 'This doesn\'t feel normal...', 1000);
+        };
+        
+        buttonGroup.appendChild(leftBtn);
+        buttonGroup.appendChild(rightBtn);
+        
+        setInterval(() => {
+            if (Math.random() > 0.7) playGlitch();
+        }, 3000);
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

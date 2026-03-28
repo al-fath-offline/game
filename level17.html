@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 17 - Speed Reaction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.05s linear;
+            background: #cc3333;
+        }
+        .level-panel {
+            text-align: center;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .level-badge {
+            font-family: monospace;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+        .message-area {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+        .instruction {
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-10px)}
+            75%{transform:translateX(10px)}
+        }
+        .shake{animation:shake 0.15s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 17</div>
+            <div class="message-area" id="messageArea">WAIT...</div>
+            <div class="instruction">Tap when it turns GREEN</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let isGreen = false;
+        let canTap = false;
+        let timeoutId = null;
+        let reacted = false;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        
+        function startRound() {
+            reacted = false;
+            canTap = false;
+            isGreen = false;
+            container.style.background = '#cc3333';
+            messageArea.innerHTML = 'WAIT...';
+            
+            let delay = Math.random() * 2000 + 800;
+            timeoutId = setTimeout(() => {
+                if (!reacted) {
+                    isGreen = true;
+                    canTap = true;
+                    container.style.background = '#4cae4c';
+                    messageArea.innerHTML = 'TAP NOW!';
+                }
+            }, delay);
+        }
+        
+        function handleTap() {
+            if (reacted) return;
+            if (canTap && isGreen) {
+                reacted = true;
+                clearTimeout(timeoutId);
+                playSuccess();
+                messageArea.innerHTML = 'PERFECT!';
+                setTimeout(() => {
+                    container.style.transform = 'scale(1.05)';
+                    container.style.opacity = '0';
+                    container.style.transition = 'all 0.4s';
+                    setTimeout(() => { window.location.href = 'level18.html'; }, 500);
+                }, 600);
+            } else if (!canTap) {
+                reacted = true;
+                clearTimeout(timeoutId);
+                playError();
+                container.classList.add('shake');
+                setTimeout(() => container.classList.remove('shake'), 250);
+                messageArea.innerHTML = 'Too early!';
+                setTimeout(() => {
+                    messageArea.innerHTML = 'WAIT...';
+                    startRound();
+                }, 1000);
+            }
+        }
+        
+        startRound();
+        document.body.addEventListener('click', handleTap);
+        document.body.addEventListener('touchstart', (e) => { e.preventDefault(); handleTap(); });
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

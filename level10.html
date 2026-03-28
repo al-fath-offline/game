@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 10 - First Recognition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #111, #000);
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #111, #000);
+        }
+
+        .level-panel {
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .level-badge {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+            color: #aa8a6a;
+            margin-bottom: 40px;
+        }
+
+        .message-area {
+            min-height: 120px;
+            font-size: 1.8rem;
+            font-weight: 300;
+            color: #c0aa8a;
+            margin-bottom: 60px;
+        }
+
+        .fading-circle {
+            width: 140px;
+            height: 140px;
+            background: #6b7a8a;
+            border-radius: 50%;
+            margin: 40px auto;
+            opacity: 0.5;
+            animation: pulseFade 1.8s ease-in-out infinite alternate;
+            box-shadow: 0 0 30px rgba(100,100,150,0.3);
+        }
+
+        @keyframes pulseFade {
+            0% { opacity: 0.2; transform: scale(0.9); background: #5a6a7a; }
+            100% { opacity: 0.9; transform: scale(1.1); background: #8a9aae; }
+        }
+
+        @keyframes glitchFlash {
+            0% { opacity: 0; }
+            50% { opacity: 0.8; background: white; }
+            100% { opacity: 0; }
+        }
+
+        .glitch-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: white;
+            mix-blend-mode: difference;
+            animation: glitchFlash 0.15s ease-out;
+            z-index: 999;
+        }
+
+        .eyes-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            z-index: 1000;
+            pointer-events: none;
+            animation: fadeOut 0.5s forwards;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 10</div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="fading-circle" id="fadingCircle"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let heartbeatInterval = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playHeartbeat() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 65;
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.25);
+        }
+        
+        function startHeartbeat() {
+            heartbeatInterval = setInterval(() => {
+                if (audioCtx && audioCtx.state === 'running') playHeartbeat();
+            }, 1400);
+        }
+        
+        function stopHeartbeat() {
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+        }
+        
+        function playWhisper() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 340;
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.6);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        
+        messageArea.innerHTML = 'You are still here...';
+        
+        startHeartbeat();
+        
+        setTimeout(() => {
+            messageArea.innerHTML = 'Interesting...';
+            playWhisper();
+        }, 1200);
+        
+        setTimeout(() => {
+            messageArea.innerHTML = 'You\'re learning fast...';
+        }, 2800);
+        
+        setTimeout(() => {
+            messageArea.innerHTML = 'Too fast.';
+        }, 4300);
+        
+        // Final transition with glitch and eyes
+        setTimeout(() => {
+            stopHeartbeat();
+            
+            // Glitch flash
+            const glitchDiv = document.createElement('div');
+            glitchDiv.className = 'glitch-overlay';
+            document.body.appendChild(glitchDiv);
+            
+            // Eyes flash
+            setTimeout(() => {
+                const eyesDiv = document.createElement('div');
+                eyesDiv.className = 'eyes-overlay';
+                eyesDiv.innerHTML = '👀';
+                document.body.appendChild(eyesDiv);
+            }, 80);
+            
+            setTimeout(() => {
+                container.style.opacity = '0';
+                container.style.transition = 'opacity 0.5s';
+                setTimeout(() => {
+                    window.location.href = 'level11.html'; // Loop back or end
+                }, 500);
+            }, 400);
+        }, 5500);
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

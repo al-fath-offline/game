@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 19 - Maze Mini</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1a2a2a;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #8aae9a;
+            margin-bottom: 15px;
+        }
+        .message-area {
+            min-height: 40px;
+            font-size: 1rem;
+            color: #ccddcc;
+            margin-bottom: 15px;
+        }
+        canvas {
+            background: #2d3a3a;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            touch-action: none;
+        }
+        .instruction {
+            font-size: 0.8rem;
+            color: #aa9988;
+            margin-top: 15px;
+        }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-6px)}
+            75%{transform:translateX(6px)}
+        }
+        .shake{animation:shake 0.15s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 19</div>
+            <div class="message-area" id="messageArea">Drag the dot to the goal</div>
+            <canvas id="mazeCanvas" width="350" height="400"></canvas>
+            <div class="instruction">Avoid walls - reach green square</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let canvas, ctx;
+        let player = { x: 40, y: 40 };
+        let goal = { x: 290, y: 340 };
+        let dragging = false;
+        let winTriggered = false;
+        
+        // Simple maze walls
+        const walls = [
+            { x: 0, y: 100, w: 350, h: 8 }, { x: 0, y: 200, w: 350, h: 8 },
+            { x: 0, y: 300, w: 350, h: 8 }, { x: 100, y: 0, w: 8, h: 150 },
+            { x: 200, y: 150, w: 8, h: 150 }, { x: 300, y: 250, w: 8, h: 150 }
+        ];
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        canvas = document.getElementById('mazeCanvas');
+        ctx = canvas.getContext('2d');
+        
+        function drawMaze() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#2d3a3a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#5a6a6a';
+            walls.forEach(w => {
+                ctx.fillRect(w.x, w.y, w.w, w.h);
+            });
+            ctx.fillStyle = '#4cae4c';
+            ctx.beginPath();
+            ctx.arc(goal.x + 12, goal.y + 12, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, 12, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function checkCollision(newX, newY, radius = 12) {
+            for (let w of walls) {
+                if (newX + radius > w.x && newX - radius < w.x + w.w &&
+                    newY + radius > w.y && newY - radius < w.y + w.h) {
+                    return true;
+                }
+            }
+            if (newX - radius < 0 || newX + radius > canvas.width || newY - radius < 0 || newY + radius > canvas.height) return true;
+            return false;
+        }
+        
+        function updatePlayer(x, y) {
+            if (!checkCollision(x, y)) {
+                player.x = x;
+                player.y = y;
+                drawMaze();
+                // Check goal
+                if (!winTriggered && Math.hypot(player.x - (goal.x + 12), player.y - (goal.y + 12)) < 25) {
+                    winTriggered = true;
+                    playSuccess();
+                    messageArea.innerHTML = 'Maze solved!';
+                    setTimeout(() => {
+                        container.style.opacity = '0';
+                        container.style.transition = 'opacity 0.4s';
+                        setTimeout(() => { window.location.href = 'level20.html'; }, 500);
+                    }, 600);
+                }
+                return true;
+            } else {
+                playError();
+                container.classList.add('shake');
+                setTimeout(() => container.classList.remove('shake'), 200);
+                messageArea.innerHTML = 'Hit a wall! Back to start.';
+                player.x = 40; player.y = 40;
+                drawMaze();
+                setTimeout(() => messageArea.innerHTML = 'Drag the dot to the goal', 1000);
+                return false;
+            }
+        }
+        
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let clientX, clientY;
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            let canvasX = (clientX - rect.left) * scaleX;
+            let canvasY = (clientY - rect.top) * scaleY;
+            return { x: Math.min(canvas.width, Math.max(0, canvasX)), y: Math.min(canvas.height, Math.max(0, canvasY)) };
+        }
+        
+        function onStart(e) {
+            e.preventDefault();
+            dragging = true;
+        }
+        
+        function onMove(e) {
+            if (!dragging || winTriggered) return;
+            e.preventDefault();
+            const coords = getCanvasCoords(e);
+            updatePlayer(coords.x, coords.y);
+        }
+        
+        function onEnd(e) {
+            dragging = false;
+        }
+        
+        canvas.addEventListener('mousedown', onStart);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onEnd);
+        canvas.addEventListener('touchstart', onStart);
+        window.addEventListener('touchmove', onMove);
+        window.addEventListener('touchend', onEnd);
+        
+        drawMaze();
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

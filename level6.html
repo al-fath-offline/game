@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 6 - Echo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #23232b;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #23232b;
+        }
+
+        .level-panel {
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .level-badge {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+            color: #7e6e5a;
+            margin-bottom: 30px;
+        }
+
+        .message-area {
+            min-height: 80px;
+            font-size: 1.6rem;
+            font-weight: 300;
+            color: #c0b8a8;
+            margin-bottom: 50px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .echo-button {
+            background: #3a3e4a;
+            width: 160px;
+            padding: 18px 0;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #aaa;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .echo-button.real {
+            background: #4a6e5a;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .echo-button.fake {
+            background: #5a4a4a;
+            color: #ccaa88;
+        }
+
+        .echo-button:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 6</div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="button-group" id="buttonGroup"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playWhisperEcho() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 420;
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.4);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+            
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.frequency.value = 410;
+                gain2.gain.setValueAtTime(0.05, audioCtx.currentTime + 0.45);
+                gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + 0.8);
+            }, 400);
+        }
+        
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 180;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const buttonGroup = document.getElementById('buttonGroup');
+        
+        messageArea.innerHTML = 'Did you hear that?';
+        
+        setTimeout(() => playWhisperEcho(), 600);
+        
+        // Create fake and real buttons
+        const fakeBtn = document.createElement('div');
+        fakeBtn.className = 'echo-button fake';
+        fakeBtn.innerText = 'ECHO';
+        
+        const realBtn = document.createElement('div');
+        realBtn.className = 'echo-button real';
+        realBtn.innerText = 'REAL';
+        
+        fakeBtn.onclick = () => {
+            playError();
+            container.classList.add('shake');
+            setTimeout(() => container.classList.remove('shake'), 250);
+            messageArea.innerHTML = 'Wrong echo...';
+            setTimeout(() => messageArea.innerHTML = 'Did you hear that?', 1000);
+        };
+        
+        realBtn.onclick = () => {
+            playSuccess();
+            messageArea.innerHTML = 'You chose correctly...<br>This time.';
+            setTimeout(() => {
+                container.style.opacity = '0';
+                container.style.transition = 'opacity 0.4s';
+                setTimeout(() => {
+                    window.location.href = 'level7.html';
+                }, 400);
+            }, 1000);
+        };
+        
+        buttonGroup.appendChild(fakeBtn);
+        buttonGroup.appendChild(realBtn);
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

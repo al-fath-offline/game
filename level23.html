@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 23 - Follow Pattern</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #1a2a2e;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #8aae9a;
+            margin-bottom: 20px;
+        }
+        .message-area {
+            min-height: 50px;
+            font-size: 1.1rem;
+            color: #ccddcc;
+            margin-bottom: 20px;
+        }
+        .pattern-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        .color-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .color-btn:active { transform: scale(0.94); }
+        .highlight { opacity: 0.5; transform: scale(0.95); }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 23</div>
+            <div class="message-area" id="messageArea">Watch the pattern...</div>
+            <div class="pattern-buttons" id="buttons"></div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        const colors = ['#e34234', '#4cae4c', '#3a6ea5', '#f4a261'];
+        const colorNames = ['RED', 'GREEN', 'BLUE', 'ORANGE'];
+        let sequence = [];
+        let playerSequence = [];
+        let step = 0;
+        let patternIndex = 0;
+        let canInput = false;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playBeep(freq) {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.15);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+        function playSuccess() {
+            playBeep(880);
+        }
+        function playErrorBeep() {
+            playBeep(220);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const buttonsDiv = document.getElementById('buttons');
+        
+        let btns = [];
+        for (let i = 0; i < colors.length; i++) {
+            const btn = document.createElement('div');
+            btn.className = 'color-btn';
+            btn.style.backgroundColor = colors[i];
+            btn.setAttribute('data-id', i);
+            btn.onclick = () => {
+                if (!canInput) return;
+                playBeep(500 + i * 100);
+                const selected = i;
+                playerSequence.push(selected);
+                if (playerSequence[playerSequence.length - 1] !== sequence[playerSequence.length - 1]) {
+                    playErrorBeep();
+                    container.classList.add('shake');
+                    setTimeout(() => container.classList.remove('shake'), 250);
+                    messageArea.innerHTML = 'Wrong pattern! Starting over...';
+                    canInput = false;
+                    setTimeout(() => startGame(), 1500);
+                    return;
+                }
+                if (playerSequence.length === sequence.length) {
+                    playSuccess();
+                    messageArea.innerHTML = 'Pattern matched!';
+                    setTimeout(() => {
+                        container.style.transform = 'scale(1.05)';
+                        container.style.opacity = '0';
+                        container.style.transition = 'all 0.4s';
+                        setTimeout(() => { window.location.href = 'level24.html'; }, 500);
+                    }, 800);
+                } else {
+                    messageArea.innerHTML = `Repeat: ${playerSequence.length + 1}/${sequence.length}`;
+                }
+            };
+            btns.push(btn);
+            buttonsDiv.appendChild(btn);
+        }
+        
+        function showPattern() {
+            canInput = false;
+            let i = 0;
+            function showNext() {
+                if (i >= sequence.length) {
+                    canInput = true;
+                    playerSequence = [];
+                    messageArea.innerHTML = `Your turn! Repeat ${sequence.length} colors`;
+                    return;
+                }
+                const idx = sequence[i];
+                btns[idx].classList.add('highlight');
+                playBeep(500 + idx * 100);
+                setTimeout(() => {
+                    btns[idx].classList.remove('highlight');
+                    i++;
+                    setTimeout(showNext, 300);
+                }, 400);
+            }
+            showNext();
+        }
+        
+        function startGame() {
+            sequence = [];
+            for (let i = 0; i < 4; i++) {
+                sequence.push(Math.floor(Math.random() * 4));
+            }
+            playerSequence = [];
+            messageArea.innerHTML = 'Watch carefully...';
+            setTimeout(() => showPattern(), 800);
+        }
+        
+        startGame();
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

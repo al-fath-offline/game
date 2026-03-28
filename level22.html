@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 22 - Reverse Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #2a2a2a;
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aaaeaa;
+            margin-bottom: 40px;
+        }
+        .timer-display {
+            font-size: 6rem;
+            font-weight: bold;
+            color: #ffaa66;
+            margin: 40px 0;
+            font-family: monospace;
+        }
+        .message-area {
+            min-height: 60px;
+            font-size: 1.2rem;
+            color: #ddccaa;
+            margin-bottom: 30px;
+        }
+        .tap-button {
+            background: #4a6e8a;
+            width: 160px;
+            padding: 15px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            color: white;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+        .tap-button:active { transform: scale(0.96); }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }
+        .shake{animation:shake 0.2s ease-in-out 2;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 22</div>
+            <div class="message-area" id="messageArea">Tap when timer reaches 0</div>
+            <div class="timer-display" id="timerDisplay">5</div>
+            <div class="tap-button" id="tapBtn">TAP</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let countdown = 5;
+        let timerInterval = null;
+        let canTap = false;
+        let tapped = false;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const tapBtn = document.getElementById('tapBtn');
+        
+        function startTimer() {
+            countdown = 5;
+            canTap = false;
+            tapped = false;
+            timerDisplay.innerText = countdown;
+            timerInterval = setInterval(() => {
+                countdown--;
+                if (countdown >= 0) {
+                    timerDisplay.innerText = countdown;
+                }
+                if (countdown === 0) {
+                    clearInterval(timerInterval);
+                    canTap = true;
+                    messageArea.innerHTML = 'TAP NOW!';
+                    timerDisplay.style.color = '#4cae4c';
+                }
+                if (countdown < 0) {
+                    clearInterval(timerInterval);
+                }
+            }, 1000);
+        }
+        
+        tapBtn.onclick = () => {
+            if (tapped) return;
+            if (canTap && countdown === 0) {
+                tapped = true;
+                playSuccess();
+                messageArea.innerHTML = 'Perfect timing!';
+                clearInterval(timerInterval);
+                setTimeout(() => {
+                    container.style.transform = 'scale(1.05)';
+                    container.style.opacity = '0';
+                    container.style.transition = 'all 0.4s';
+                    setTimeout(() => { window.location.href = 'level23.html'; }, 500);
+                }, 600);
+            } else {
+                playError();
+                container.classList.add('shake');
+                setTimeout(() => container.classList.remove('shake'), 250);
+                messageArea.innerHTML = 'Too early! Restarting...';
+                clearInterval(timerInterval);
+                timerDisplay.style.color = '#ffaa66';
+                setTimeout(() => {
+                    messageArea.innerHTML = 'Tap when timer reaches 0';
+                    startTimer();
+                }, 1000);
+            }
+        };
+        
+        startTimer();
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 5 - Mismatch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: #2d2e32;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #2d2e32;
+        }
+
+        .level-panel {
+            width: 100%;
+            max-width: 600px;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .level-badge {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+            color: #8a7a6a;
+            margin-bottom: 20px;
+        }
+
+        .message-area {
+            min-height: 70px;
+            font-size: 1.4rem;
+            font-weight: 300;
+            color: #cbc4b0;
+            margin-bottom: 40px;
+        }
+
+        .shapes-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .shape {
+            aspect-ratio: 1;
+            background: #6b6d7a;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .shape:active {
+            transform: scale(0.96);
+        }
+
+        @keyframes distortion {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(5deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 5</div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="shapes-grid" id="grid"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playDistortion() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'triangle';
+            osc.frequency.value = 300;
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.6);
+        }
+        
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        function playError() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 190;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        const grid = document.getElementById('grid');
+        
+        // 8 shapes, one with micro rotation (2deg difference)
+        const oddIndex = 5;
+        
+        for (let i = 0; i < 8; i++) {
+            const shape = document.createElement('div');
+            shape.className = 'shape';
+            shape.style.backgroundColor = '#7c7e8c';
+            
+            if (i === oddIndex) {
+                shape.style.transform = 'rotate(2.5deg)';
+                shape.setAttribute('data-odd', 'true');
+            } else {
+                shape.style.transform = 'rotate(0deg)';
+                shape.setAttribute('data-odd', 'false');
+            }
+            
+            shape.onclick = () => {
+                if (shape.getAttribute('data-odd') === 'true') {
+                    playSuccess();
+                    shape.style.boxShadow = '0 0 0 3px #ffd966';
+                    shape.style.transform = 'rotate(2.5deg) scale(1.02)';
+                    messageArea.innerHTML = 'You saw it...<br>Or did you?';
+                    setTimeout(() => {
+                        container.style.transform = 'scale(1.05)';
+                        container.style.opacity = '0';
+                        container.style.transition = 'all 0.4s';
+                        setTimeout(() => {
+                            window.location.href = 'level6.html';
+                        }, 400);
+                    }, 1300);
+                } else {
+                    playError();
+                    container.classList.add('shake');
+                    setTimeout(() => container.classList.remove('shake'), 250);
+                    shape.style.transform = 'translateX(3px) rotate(0deg)';
+                    setTimeout(() => shape.style.transform = 'rotate(0deg)', 150);
+                }
+            };
+            grid.appendChild(shape);
+        }
+        
+        messageArea.innerHTML = 'Something feels off...';
+        setTimeout(() => playDistortion(), 800);
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>

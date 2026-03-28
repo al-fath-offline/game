@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Level 12 - Shake</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, monospace;
+            overflow: hidden;
+            background: linear-gradient(135deg, #2d2a3a, #1a1a2a);
+        }
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .level-panel {
+            text-align: center;
+            padding: 20px;
+        }
+        .level-badge {
+            font-family: monospace;
+            color: #aa9a8a;
+            margin-bottom: 40px;
+        }
+        .message-area {
+            min-height: 100px;
+            font-size: 1.8rem;
+            color: #ffddbb;
+            margin-bottom: 40px;
+        }
+        .shake-icon {
+            font-size: 5rem;
+            margin: 40px auto;
+            animation: wiggle 0.5s ease-in-out infinite;
+            display: inline-block;
+        }
+        @keyframes wiggle {
+            0%,100%{transform:rotate(0deg);}
+            25%{transform:rotate(15deg);}
+            75%{transform:rotate(-15deg);}
+        }
+        .instruction {
+            font-size: 1.2rem;
+            color: #bbaacc;
+            margin-top: 50px;
+        }
+        @keyframes shakeAnim {
+            0%,100%{transform:translateX(0);}
+            25%{transform:translateX(-15px);}
+            75%{transform:translateX(15px);}
+        }
+        .shake-effect{animation:shakeAnim 0.1s ease-in-out 3;}
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="level-panel">
+            <div class="level-badge">Level 12</div>
+            <div class="message-area" id="messageArea">Shake your phone!</div>
+            <div class="shake-icon">📱💥</div>
+            <div class="instruction">Shake vigorously</div>
+        </div>
+    </div>
+    <script>
+        let audioCtx = null;
+        let shakeTriggered = false;
+        let lastX, lastY, lastZ;
+        let shakeThreshold = 25;
+        
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playSuccess() {
+            if (!audioCtx) initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+        function vibrate() {
+            if (navigator.vibrate) navigator.vibrate(200);
+        }
+        
+        const container = document.getElementById('gameContainer');
+        const messageArea = document.getElementById('messageArea');
+        
+        function handleMotion(event) {
+            if (shakeTriggered) return;
+            let acceleration = event.accelerationIncludingGravity;
+            if (!acceleration) return;
+            let curX = acceleration.x;
+            let curY = acceleration.y;
+            let curZ = acceleration.z;
+            if (lastX !== undefined) {
+                let deltaX = Math.abs(curX - lastX);
+                let deltaY = Math.abs(curY - lastY);
+                let deltaZ = Math.abs(curZ - lastZ);
+                let delta = deltaX + deltaY + deltaZ;
+                if (delta > shakeThreshold) {
+                    shakeTriggered = true;
+                    vibrate();
+                    playSuccess();
+                    messageArea.innerHTML = 'SHAKE DETECTED!';
+                    container.classList.add('shake-effect');
+                    setTimeout(() => container.classList.remove('shake-effect'), 300);
+                    setTimeout(() => {
+                        container.style.transform = 'scale(0.95)';
+                        container.style.opacity = '0';
+                        container.style.transition = 'all 0.4s';
+                        setTimeout(() => { window.location.href = 'level13.html'; }, 400);
+                    }, 800);
+                }
+            }
+            lastX = curX;
+            lastY = curY;
+            lastZ = curZ;
+        }
+        
+        if (window.DeviceMotionEvent) {
+            window.addEventListener('devicemotion', handleMotion);
+        } else {
+            messageArea.innerHTML = 'Device motion not supported<br>Click to continue';
+            setTimeout(() => {
+                messageArea.innerHTML = 'Click anywhere';
+                document.body.onclick = () => {
+                    window.location.href = 'level13.html';
+                };
+            }, 1000);
+        }
+        
+        document.body.addEventListener('touchstart', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+    </script>
+</body>
+</html>
